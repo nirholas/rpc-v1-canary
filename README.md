@@ -1,53 +1,89 @@
 # RPC V1 Canary
 
-<!-- three.ws:badges -->
-[![GitHub stars](https://img.shields.io/github/stars/nirholas/rpc-v1-canary?style=flat&logo=github)](https://github.com/nirholas/rpc-v1-canary/stargazers) [![Last commit](https://img.shields.io/github/last-commit/nirholas/rpc-v1-canary?style=flat)](https://github.com/nirholas/rpc-v1-canary/commits) [![PRs welcome](https://img.shields.io/badge/PRs-welcome-brightgreen?style=flat)](https://github.com/nirholas/rpc-v1-canary/pulls) [![AI agent friendly](https://img.shields.io/badge/AI%20agents-AGENTS.md%20%2B%20llms.txt-6d5dfc?style=flat)](https://github.com/nirholas/rpc-v1-canary/blob/HEAD/AGENTS.md)
-<!-- /three.ws:badges -->
+RPC V1 Canary (the `rpc-v1-canary` repository) is a static browser tool that wraps transaction resource numbers you type (payload bytes, accounts, instructions, compute units, loaded-account bytes, priority fee) in a SHA-256 hashed JSON envelope with a fixed Solana transaction v1 `transactionConfig` block, and shows the envelope's size against the 4,096-byte v1 limit (legacy: 1,232 bytes).
 
+Open it at https://nirholas.github.io/rpc-v1-canary/. Everything runs in your browser: no server, no account, no analytics, no key custody.
 
-Generate RPC compatibility probes for reading version-1 transactions and blocks.
+Despite the name, it probes no RPC node. The page makes no network request, and the JSON contains no method names, no `getTransaction` or `getBlock` call and no `maxSupportedTransactionVersion` setting. The numbers you type (`payloadBytes=2800` and so on) are echoed back under `inputs`. A canary that tests whether an RPC provider can return version-1 transactions has to call that provider, and this page does not.
 
-## Why this exists
+## What it does
 
-Solana transaction v1 raises the maximum transaction size from 1,232 to 4,096 bytes. RPC V1 Canary explores a focused consumer use of that space while making the wire budget visible.
+1. You edit a text box. One `key: value` (or `key=value`) per line. The default is:
 
-## Working features
+   ```
+   payloadBytes=2800
+   accounts=18
+   instructions=7
+   computeUnits=220000
+   loadedAccountBytes=48000
+   priorityFeeLamports=5000
+   ```
+2. **Generate payload** returns a JSON envelope with `protocol: "txv1-labs/1"`, `product`, `type` (`tooling`), a `createdAt` timestamp, `contentHash` (SHA-256 of your trimmed input text, via Web Crypto), and your lines as an `inputs` object, your trimmed text as `source`, and a fixed `transactionConfig` block (`computeUnitLimit` and `loadedAccountsDataSizeLimit` set to the string "simulate", `priorityFeeLamports` 5000). The block does not change with your input.
+3. The meter shows the JSON's UTF-8 size, how many v1 transactions it would need (size plus a fixed 320-byte overhead allowance, in 4,096-byte units), and how many fewer that is than legacy (size plus 220 bytes, in 1,232-byte units). These are fixed heuristics, not a serialized transaction.
+4. **Copy** puts the JSON on the clipboard. **Download** saves it as `rpc-v1-canary-payload.json`.
+5. **Connect wallet** finds a Wallet Standard wallet, connects it, and labels the button with a shortened address and `v1` or `no v1`, from the `supportedTransactionVersions` of that wallet's `solana:signAndSendTransaction` feature. It never asks for a signature. With no wallet installed it prints "No Wallet Standard wallet detected" under the output.
 
-- Responsive monochrome product UI with deterministic payload generation
-- Live UTF-8 byte meter, v1 fit estimate, and legacy transaction comparison
-- Wallet Standard discovery and v1 capability reporting
-- Copy and download flows with no server, account, analytics, or custody
-- Dependency-free production build and Cloudflare Workers static configuration
-- Product contract test, security headers, security policy, and architecture docs
+It does not call an RPC endpoint, fetch a transaction or block, test version-1 support, simulate, sign or send a transaction. The output is an artifact for you or another program to use.
 
-## Status
+## Run locally
 
-This is a functional product prototype, not an audited transaction broadcaster. It intentionally stops at payload generation so users cannot mistake experimental sizing logic for a reviewed signing flow. Integrate the generated artifact with [First](https://github.com/nirholas/first-onchain) or a reviewed `@solana/kit >= 8` v1 sender.
-
-## Run
+Needs Node (CI runs 22) for the test and build, and Python 3 for the dev server.
 
 ```bash
-npm test
-npm run build
-npm run dev
+git clone https://github.com/nirholas/rpc-v1-canary
+cd rpc-v1-canary
+npm test          # checks concept.json and app.js and the key=value parser
+npm run build     # copies index.html, app.js, styles.css, _headers into dist/
+npm run dev       # python3 -m http.server 4173, then open http://localhost:4173
 ```
 
-Open http://localhost:4173. To deploy after authenticating Wrangler, run `npm run deploy`.
+`npm run deploy` builds and runs `wrangler deploy` (Cloudflare Workers static assets, config in `wrangler.jsonc`); it needs an authenticated Wrangler and `npm install` for the dev dependency. The public copy above is served by GitHub Pages straight from the repository root.
 
-## Transaction v1 rules
+## FAQ
 
-- Use transaction version 1 to access the 4,096-byte ceiling.
-- Set compute-unit and loaded-accounts-data-size limits explicitly; v1 defaults both to zero.
-- Check `supportedTransactionVersions.has(1)` before asking a wallet to sign.
-- Readers must set `maxSupportedTransactionVersion: 1`.
-- Read sponsor and indexer limits from `transactionConfig`, not Compute Budget instructions.
-- V1 supports 64 inline addresses, rejects duplicates, and does not use address lookup tables.
+### What is RPC V1 Canary?
 
-See [docs/PRODUCT.md](docs/PRODUCT.md) for product boundaries and extension points.
+A single-page tool (`index.html`, `app.js`, `styles.css`, no dependencies) that turns a few resource numbers into a hashed JSON envelope with a constant v1 `transactionConfig` block and shows its byte size against the v1 and legacy limits.
+
+### Does it test whether my RPC node supports version-1 transactions?
+
+No. It never contacts an RPC node. To check a provider you would request a v1 transaction or block yourself with `maxSupportedTransactionVersion` set to 1; this page produces no such request.
+
+### What are the probes in the old description?
+
+There are none in the code. The output is one JSON envelope: `contentHash`, a constant `transactionConfig`, your lines under `inputs`, and your raw text as `source`.
+
+### Are compute units and the priority fee taken from my input?
+
+No. `transactionConfig` is constant: `computeUnitLimit` and `loadedAccountsDataSizeLimit` are the string "simulate" and `priorityFeeLamports` is 5000. Your own lines appear only under `inputs`, as strings.
+
+### Is the output deterministic?
+
+The `contentHash` is: it is the SHA-256 of your trimmed input text, so the same text always gives the same hash. The JSON as a whole is not, because it includes a `createdAt` timestamp.
+
+### What input format does it accept?
+
+One field per line. Each line is split at its first `:` or `=`, so values can contain further colons or equals signs (a URL such as `endpoint: https://host:8443/x` stays whole). Lines with no separator are left out of the `inputs` object (they still count toward the content hash), and a repeated key keeps its last value.
+
+### How accurate is the size estimate?
+
+It is a rule of thumb. The tool measures the JSON text and adds a fixed 320 bytes (v1) or 220 bytes (legacy) for signatures and overhead. Wallets can change a transaction after you build it, so treat the result as a rough check, not a guarantee.
+
+### Does it sign or send anything?
+
+No. Connect wallet only connects through Wallet Standard and reads which transaction versions the wallet supports. There is no signing or sending code in the repository.
+
+### What is Solana transaction v1?
+
+A transaction format specified in [SIMD-0385](https://github.com/solana-foundation/solana-improvement-documents/blob/main/proposals/0385-transaction-v1.md): version byte 129 (`0x81`), up to 4,096 bytes (legacy: 1,232), up to 64 accounts, and no address lookup tables. This page's "0x81 discriminator" figure is that version byte.
+
+### Can I use it in production?
+
+Not as a sender. It is an unaudited prototype that stops at payload generation. See [docs/PRODUCT.md](docs/PRODUCT.md).
 
 ## License
 
-MIT
+MIT. See [LICENSE](LICENSE).
 
 ## Star History
 
@@ -58,7 +94,7 @@ MIT
 
 If rpc-v1-canary saves you time, **[star it on GitHub](https://github.com/nirholas/rpc-v1-canary)**. Stars are how other developers and AI agents find the repositories worth trusting, and they cost you one click.
 
-Know someone who would use it? [Post on X](https://twitter.com/intent/tweet?text=rpc-v1-canary%3A%20Generate%20RPC%20compatibility%20probes%20for%20reading%20version-1%20transactions%20and%20blocks&url=https%3A%2F%2Fgithub.com%2Fnirholas%2Frpc-v1-canary) · [Share on Bluesky](https://bsky.app/intent/compose?text=rpc-v1-canary%3A%20Generate%20RPC%20compatibility%20probes%20for%20reading%20version-1%20transactions%20and%20blocks%20https%3A%2F%2Fgithub.com%2Fnirholas%2Frpc-v1-canary) · [Share on LinkedIn](https://www.linkedin.com/sharing/share-offsite/?url=https%3A%2F%2Fgithub.com%2Fnirholas%2Frpc-v1-canary) · [Submit to Hacker News](https://news.ycombinator.com/submitlink?u=https%3A%2F%2Fgithub.com%2Fnirholas%2Frpc-v1-canary&t=rpc-v1-canary%3A%20Generate%20RPC%20compatibility%20probes%20for%20reading%20version-1%20transactions%20and%20blocks) · [Share on Reddit](https://www.reddit.com/submit?url=https%3A%2F%2Fgithub.com%2Fnirholas%2Frpc-v1-canary&title=rpc-v1-canary%3A%20Generate%20RPC%20compatibility%20probes%20for%20reading%20version-1%20transactions%20and%20blocks)
+Know someone who would use it? [Post on X](https://twitter.com/intent/tweet?text=rpc-v1-canary%3A%20Wrap%20transaction%20resource%20numbers%20in%20a%20hashed%20JSON%20envelope%20sized%20for%20Solana%20v1&url=https%3A%2F%2Fgithub.com%2Fnirholas%2Frpc-v1-canary) · [Share on Bluesky](https://bsky.app/intent/compose?text=rpc-v1-canary%3A%20Wrap%20transaction%20resource%20numbers%20in%20a%20hashed%20JSON%20envelope%20sized%20for%20Solana%20v1%20https%3A%2F%2Fgithub.com%2Fnirholas%2Frpc-v1-canary) · [Share on LinkedIn](https://www.linkedin.com/sharing/share-offsite/?url=https%3A%2F%2Fgithub.com%2Fnirholas%2Frpc-v1-canary) · [Submit to Hacker News](https://news.ycombinator.com/submitlink?u=https%3A%2F%2Fgithub.com%2Fnirholas%2Frpc-v1-canary&t=rpc-v1-canary%3A%20Wrap%20transaction%20resource%20numbers%20in%20a%20hashed%20JSON%20envelope%20sized%20for%20Solana%20v1) · [Share on Reddit](https://www.reddit.com/submit?url=https%3A%2F%2Fgithub.com%2Fnirholas%2Frpc-v1-canary&title=rpc-v1-canary%3A%20Wrap%20transaction%20resource%20numbers%20in%20a%20hashed%20JSON%20envelope%20sized%20for%20Solana%20v1)
 
 ## Built for AI agents too
 

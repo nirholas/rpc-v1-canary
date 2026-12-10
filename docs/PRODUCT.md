@@ -2,7 +2,7 @@
 
 ## Job to be done
 
-Generate RPC compatibility probes for reading version-1 transactions and blocks.
+Wrap transaction resource numbers (payload bytes, accounts, instructions, compute units) in a hashed JSON envelope with a fixed Solana transaction v1 `transactionConfig` block and show how it sizes against the 4,096-byte limit. It calls no RPC node.
 
 ## User flow
 

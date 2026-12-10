@@ -1,6 +1,26 @@
 {
   "name": "rpc-v1-canary",
   "version": "0.1.0",
+  "description": "Static browser tool that wraps transaction resource numbers (bytes, accounts, compute units) in a SHA-256 hashed JSON envelope with a fixed Solana v1 transactionConfig block and a 4,096-byte meter. Despite the name it calls no RPC node and probes nothing.",
+  "keywords": [
+    "solana",
+    "solana-transactions",
+    "transaction-v1",
+    "wallet-standard",
+    "web-crypto",
+    "static-site",
+    "browser-tool",
+    "json"
+  ],
+  "homepage": "https://nirholas.github.io/rpc-v1-canary/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/nirholas/rpc-v1-canary.git"
+  },
+  "bugs": {
+    "url": "https://github.com/nirholas/rpc-v1-canary/issues"
+  },
+  "license": "MIT",
   "private": true,
   "type": "module",
   "scripts": {

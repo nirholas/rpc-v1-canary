@@ -1,9 +1,9 @@
 cff-version: 1.2.0
 message: If you use this software, please cite it as below.
 title: "rpc-v1-canary"
-abstract: "Generate RPC compatibility probes for reading version-1 transactions and blocks."
+abstract: "Static browser tool that wraps transaction resource numbers (bytes, accounts, compute units) in a SHA-256 hashed JSON envelope with a fixed Solana v1 transactionConfig block and a 4,096-byte meter. Despite the name it calls no RPC node and probes nothing."
 repository-code: "https://github.com/nirholas/rpc-v1-canary"
-url: "https://three.ws"
+url: "https://nirholas.github.io/rpc-v1-canary/"
 authors:
   - name: three.ws
     website: "https://three.ws"

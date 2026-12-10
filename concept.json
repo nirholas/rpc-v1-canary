@@ -2,7 +2,7 @@
   "slug": "rpc-v1-canary",
   "name": "RPC V1 Canary",
   "kind": "tooling",
-  "description": "Generate RPC compatibility probes for reading version-1 transactions and blocks.",
+  "description": "Static browser tool that wraps transaction resource numbers (bytes, accounts, compute units) in a SHA-256 hashed JSON envelope with a fixed Solana v1 transactionConfig block and a 4,096-byte meter. Despite the name it calls no RPC node and probes nothing.",
   "chain": "Solana",
   "transactionVersion": 1,
   "maxTransactionBytes": 4096,
